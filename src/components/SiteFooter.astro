@@ -1,0 +1,216 @@
+---
+// Imagrove 全站统一页脚（母本）——《站点品牌视觉规范》§8
+//
+// 本文件是母本，位于 tutorial.imagrove.com；其余站是副本，内容必须逐字节一致，
+// 差异只允许来自调用处传入的 `current`。改页脚的顺序（§8.6）：
+//   1. 改本文件  2. 复制到各站同名路径  3. 跑 `bash brand-footer-verify.sh`
+//
+// 页脚四段（§8.1）：字标（回主站） → 站矩阵 → 分隔线 → 版权 + 联系行。
+// 联系行只放「找得到公司」的最低集；WhatsApp / 微信 / 手机号不进页脚（§8.3）。
+import BrandWordmark from './BrandWordmark.astro';
+
+export type SiteKey =
+  | 'tutorial'
+  | 'drone'
+  | 'embody'
+  | 'openaudio'
+  | 'smartenergy'
+  | 'store'
+  | 'odm';
+
+interface Props {
+  /**
+   * 本站标识。**通常不需要传**：组件会用 `Astro.site` 的 host 与各条目 URL
+   * 自动比对，判定哪一项是当前站。仅在 `astro.config` 的 site 不是本站域名时
+   * 才需要显式指定（例：store 的 site 仍是 GitHub Pages 项目页）。
+   */
+  current?: SiteKey;
+}
+
+const { current } = Astro.props;
+
+/** 当前站 host：优先 Astro.site（构建时由 site 配置得出），退化到请求 host */
+const SELF_HOST = Astro.site?.host ?? Astro.url.host;
+
+/** 判定某一条是不是本站：显式传入则听传入的，否则按 host 自动比对 */
+const isSelf = (item: { key: SiteKey; href: string }) =>
+  current ? item.key === current : new URL(item.href).host === SELF_HOST;
+
+const MAIN_SITE = 'https://imagrove.com/';
+
+const MATRIX: { key: SiteKey; label: string; href: string }[] = [
+  { key: 'tutorial', label: 'Tutorial', href: 'https://tutorial.imagrove.com/' },
+  { key: 'drone', label: 'Drone', href: 'https://drone.imagrove.com/' },
+  { key: 'embody', label: 'Embody', href: 'https://embody.imagrove.com/' },
+  { key: 'openaudio', label: 'OpenAudio', href: 'https://openaudio.imagrove.com/' },
+  { key: 'smartenergy', label: 'Smart Energy', href: 'https://smartenergy.imagrove.com/' },
+  { key: 'store', label: 'B2B Store', href: 'https://store.imagrove.com/' },
+  // ODM 不是独立站：308 收敛到主站 /odm/（架构文档 §1.1 交易层备注），
+  // 所以它的 key 单列：没有任何站会把 ODM 当作「本站」。
+  { key: 'odm', label: 'Hardware ODM', href: 'https://imagrove.com/odm/' },
+];
+
+const CONTACT = [
+  { label: 'mkt@imagrove.com', href: 'mailto:mkt@imagrove.com', external: false },
+  { label: 'YouTube', href: 'https://www.youtube.com/@imagrove', external: true },
+  { label: 'bilibili', href: 'https://space.bilibili.com/242956317', external: true },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/taoxue1982/', external: true },
+  { label: 'X', href: 'https://x.com/Imagrovetech', external: true },
+  { label: 'Facebook', href: 'https://www.facebook.com/imagrove', external: true },
+];
+
+const year = new Date().getFullYear();
+---
+
+<footer class="ig-footer">
+  <div class="ig-footer__inner">
+    <div class="ig-footer__top">
+      <BrandWordmark href={MAIN_SITE} label="Imagrove (imagrove.com)" height="22px" />
+      <nav class="ig-footer__matrix" aria-label="Imagrove 站点矩阵">
+        {
+          MATRIX.map((item) =>
+            isSelf(item) ? (
+              <span class="ig-footer__item is-current" aria-current="page">
+                {item.label}
+              </span>
+            ) : (
+              <a class="ig-footer__item" href={item.href}>
+                {item.label}
+              </a>
+            )
+          )
+        }
+      </nav>
+    </div>
+
+    <div class="ig-footer__bottom">
+      <p class="ig-footer__rights">&copy; {year} Imagrove Group. All rights reserved.</p>
+      <ul class="ig-footer__contact">
+        {
+          CONTACT.map((c) => (
+            <li>
+              <a
+                href={c.href}
+                target={c.external ? '_blank' : undefined}
+                rel={c.external ? 'noopener' : undefined}
+              >
+                {c.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .ig-footer {
+    margin-top: 4rem;
+    padding: 3rem 1.5rem 2rem;
+    background: var(--surface-footer, var(--sl-color-black, #0b0f17));
+    color: var(--brand-fg, var(--sl-color-white, #ffffff));
+    border-top: 1px solid var(--border, color-mix(in srgb, currentColor 14%, transparent));
+  }
+
+  .ig-footer__inner {
+    max-width: 72rem;
+    margin: 0 auto;
+  }
+
+  .ig-footer__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem 2rem;
+  }
+
+  .ig-footer__matrix {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    font-size: 0.875rem;
+  }
+
+  /* 当前站渲染为 <span>、其余为 <a>；两者必须用同一个盒子模型，
+     否则宿主站的全局 a 样式会让文字基线错位（2026-12-06 drone 实测错约 10px）。 */
+  .ig-footer__item {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1.25;
+    vertical-align: middle;
+    color: var(--text-secondary, var(--sl-color-gray-3, #9ca3af));
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  a.ig-footer__item:hover {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .ig-footer__item.is-current {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .ig-footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border, color-mix(in srgb, currentColor 14%, transparent));
+  }
+
+  .ig-footer__rights {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--text-secondary, var(--sl-color-gray-3, #9ca3af));
+  }
+
+  .ig-footer__contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+  }
+
+  .ig-footer__contact a {
+    color: var(--text-secondary, var(--sl-color-gray-3, #9ca3af));
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .ig-footer__contact a:hover {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  @media (max-width: 767px) {
+    .ig-footer__matrix {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem 1rem;
+    }
+
+    .ig-footer__bottom {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .ig-footer__contact {
+      justify-content: center;
+    }
+  }
+</style>
