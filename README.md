@@ -1,8 +1,8 @@
-# esp32-i2s-airplay
+# esp32-i2s-airplay-web
 
 ESP32 I2S AirPlay 播放器的项目主页（单页），部署在 GitHub Pages。
 
-- 线上地址：https://imagrove.github.io/esp32-i2s-airplay/
+- 线上地址：https://imagrove.github.io/esp32-i2s-airplay-web/
 - 技术栈：Astro 静态输出，无后端、无运行时依赖
 - 视觉：配色取《站点品牌视觉规范》§2 暗色档，页脚取 `_shared/brand/SiteFooter.astro` 副本
 
